@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>交易入场纪律板</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --panel: #ffffff;
+      --ink: #17191c;
+      --muted: #667085;
+      --line: #d8d6cf;
+      --accent: #1f766f;
+      --accent-2: #b45f3a;
+      --warn: #c2410c;
+      --ok: #13795b;
+      --shadow: 0 14px 40px rgba(25, 27, 31, 0.08);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        linear-gradient(180deg, rgba(246, 244, 239, 0.82), rgba(246, 244, 239, 0.96)),
+        url("data:image/svg+xml,%3Csvg width='1200' height='740' viewBox='0 0 1200 740' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='1200' height='740' fill='%23e9e4da'/%3E%3Cg opacity='.24' stroke='%23222' stroke-width='2' fill='none'%3E%3Cpath d='M0 560 C120 530 170 450 260 470 C350 490 370 360 450 380 C530 400 590 310 660 330 C730 350 770 220 850 250 C930 280 970 160 1060 185 C1120 202 1155 152 1200 130'/%3E%3Cpath d='M0 610 C105 600 150 535 250 550 C350 565 390 470 480 490 C570 510 610 430 690 445 C770 460 820 360 900 385 C980 410 1040 315 1200 345'/%3E%3Cpath d='M70 110 h105 M122 70 v80 M122 150 v45 M95 195 h55'/%3E%3Cpath d='M1010 515 h105 M1062 480 v62 M1062 542 v52 M1035 594 h55'/%3E%3Cpath d='M330 185 h90 M375 135 v55 M375 190 v85 M350 275 h50'/%3E%3Cpath d='M805 95 h85 M847 55 v48 M847 103 v66 M823 169 h48'/%3E%3C/g%3E%3Cg opacity='.16' stroke='%231f766f' stroke-width='1'%3E%3Cpath d='M0 125H1200M0 245H1200M0 365H1200M0 485H1200M0 605H1200M100 0V740M260 0V740M420 0V740M580 0V740M740 0V740M900 0V740M1060 0V740'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: cover;
+      color: var(--ink);
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      min-height: 40px;
+      border-radius: var(--radius);
+      padding: 0 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    button:hover { border-color: #a8a49a; }
+    button.primary { background: var(--accent); color: white; border-color: var(--accent); }
+    button.danger { color: #9f2d13; }
+    button.icon { width: 40px; padding: 0; }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--ink);
+      border-radius: var(--radius);
+      padding: 10px 11px;
+      outline: none;
+    }
+
+    textarea { min-height: 84px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31, 118, 111, .14); }
+
+    .app {
+      width: min(1220px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 26px 0 36px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: end;
+      padding: 12px 0 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 54px);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin: 10px 0 0;
+      max-width: 720px;
+      line-height: 1.55;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sidebar, .main, .section {
+      background: rgba(255, 255, 255, .92);
+      border: 1px solid rgba(216, 214, 207, .9);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+    }
+
+    .sidebar { padding: 16px; position: sticky; top: 16px; }
+    .main { padding: 18px; }
+
+    .section {
+      padding: 16px;
+      box-shadow: none;
+      margin-top: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+
+    .field { display: grid; gap: 6px; }
+    label { font-size: 13px; color: #3f4650; font-weight: 650; }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #f8f8f6;
+    }
+
+    .segmented button {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      min-height: 42px;
+    }
+
+    .segmented button.active {
+      background: var(--ink);
+      color: white;
+    }
+
+    .score {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 16px;
+      align-items: center;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fbfaf7;
+    }
+
+    .dial {
+      width: 112px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(var(--accent) var(--score-angle), #e4e0d6 0);
+      position: relative;
+    }
+
+    .dial::after {
+      content: "";
+      position: absolute;
+      inset: 11px;
+      border-radius: 50%;
+      background: white;
+    }
+
+    .dial strong {
+      z-index: 1;
+      font-size: 28px;
+    }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-weight: 750;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: #ece8df;
+      color: #46423a;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .pill.ok { background: rgba(19, 121, 91, .13); color: var(--ok); }
+    .pill.warn { background: rgba(194, 65, 12, .12); color: var(--warn); }
+
+    .check-group {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .group-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+    }
+
+    .group-title:first-child { border-top: 0; }
+    .group-title h2 { margin: 0; font-size: 17px; }
+
+    .check-item {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      gap: 10px;
+      align-items: start;
+      padding: 12px;
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: var(--radius);
+      min-height: 58px;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--accent);
+      margin-top: 2px;
+    }
+
+    .check-text strong { display: block; line-height: 1.35; }
+    .check-text span { color: var(--muted); font-size: 13px; line-height: 1.45; display: block; margin-top: 2px; }
+
+    .mini-actions { display: flex; gap: 6px; }
+    .mini-actions button { width: 32px; min-height: 32px; padding: 0; }
+
+    .history-list {
+      display: grid;
+      gap: 8px;
+      max-height: 320px;
+      overflow: auto;
+      padding-right: 3px;
+    }
+
+    .history-item {
+      width: 100%;
+      text-align: left;
+      min-height: auto;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding: 10px;
+      background: white;
+    }
+
+    .history-item small { color: var(--muted); display: block; margin-top: 3px; }
+
+    .empty {
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      background: #fbfaf7;
+      line-height: 1.5;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .stack { display: grid; gap: 12px; }
+    .full { grid-column: 1 / -1; }
+    .hidden { display: none !important; }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(23, 25, 28, .44);
+      z-index: 20;
+    }
+
+    .modal-panel {
+      width: min(560px, 100%);
+      background: white;
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.2);
+    }
+
+    .modal-panel h2 { margin: 0 0 14px; }
+
+    @media (max-width: 880px) {
+      header, .layout { grid-template-columns: 1fr; }
+      .toolbar { justify-content: flex-start; }
+      .sidebar { position: static; }
+    }
+
+    @media (max-width: 620px) {
+      .app { width: min(100% - 18px, 1220px); padding-top: 14px; }
+      .form-grid, .score { grid-template-columns: 1fr; }
+      .dial { width: 104px; }
+      .check-item { grid-template-columns: 28px 1fr; }
+      .mini-actions { grid-column: 2; }
+      button { width: 100%; }
+      button.icon, .mini-actions button { width: 40px; }
+      .toolbar button, .row button { flex: 1 1 130px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>交易入场纪律板</h1>
+        <p class="subtitle">把你的交易系统拆成可勾选条件。每次入场前，先让规则说话，再让手下单。</p>
+      </div>
+      <div class="toolbar">
+        <button id="newPlanBtn" title="新建一次入场检查">新建检查</button>
+        <button id="exportBtn" title="导出所有记录和检查项">导出</button>
+        <button id="importBtn" title="导入备份文件">导入</button>
+        <input id="importFile" class="hidden" type="file" accept="application/json">
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar stack">
+        <div class="section" style="margin-top:0">
+          <div class="status-line">
+            <span>记录</span>
+            <span class="pill" id="historyCount">0</span>
+          </div>
+          <div id="historyList" class="history-list"></div>
+          <button id="clearHistoryBtn" title="清空所有历史记录">清空记录</button>
+        </div>
+
+        <div class="section">
+          <div class="status-line">
+            <span>条件库</span>
+            <span class="pill" id="ruleCount">0</span>
+          </div>
+          <button class="primary" id="addRuleBtn" title="添加新的交易系统条件">添加条件</button>
+          <button id="resetRulesBtn" title="恢复默认条件">恢复默认条件</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="score" id="scoreBox">
+          <div class="dial" id="dial" style="--score-angle:0deg"><strong id="scoreText">0%</strong></div>
+          <div>
+            <div class="status-line">
+              <span id="readinessText">等待检查</span>
+              <span class="pill warn" id="riskPill">未达标</span>
+            </div>
+            <p class="subtitle" id="scoreHint">建议至少满足 80% 且所有风控条件打勾后，再考虑入场。</p>
+            <div class="row">
+              <button class="primary" id="saveRecordBtn" title="保存这次检查">保存记录</button>
+              <button id="clearChecksBtn" title="清空当前勾选">清空勾选</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="form-grid">
+            <div class="field">
+              <label for="symbol">交易品种</label>
+              <select id="symbol">
+                <option>黄金 XAUUSD</option>
+                <option>欧元 EURUSD</option>
+                <option>英镑 GBPUSD</option>
+                <option>美元日元 USDJPY</option>
+                <option>比特币 BTCUSD</option>
+                <option>纳指 NQ</option>
+                <option>其他</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>方向</label>
+              <div class="segmented" id="directionGroup">
+                <button data-value="做多" class="active">做多</button>
+                <button data-value="做空">做空</button>
+                <button data-value="观望">观望</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="setupName">交易形态</label>
+              <input id="setupName" placeholder="例如：伦敦开盘回踩、突破回测、假突破反转">
+            </div>
+            <div class="field">
+              <label for="timeframe">周期</label>
+              <select id="timeframe">
+                <option>M5</option>
+                <option>M15</option>
+                <option>M30</option>
+                <option>H1</option>
+                <option>H4</option>
+                <option>D1</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="riskReward">计划盈亏比</label>
+              <input id="riskReward" placeholder="例如：1:2 或 1:3">
+            </div>
+            <div class="field">
+              <label for="riskPercent">单笔风险</label>
+              <input id="riskPercent" placeholder="例如：0.5% 或 1%">
+            </div>
+            <div class="field full">
+              <label for="notes">入场计划 / 备注</label>
+              <textarea id="notes" placeholder="写下入场价、止损、目标位、无效条件，以及你必须遵守的一句话。"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="status-line">
+            <span>入场条件</span>
+            <span class="pill" id="checkedCount">0/0</span>
+          </div>
+          <div id="checklist" class="check-group"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="ruleModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <h2 id="modalTitle">添加条件</h2>
+      <div class="stack">
+        <div class="field">
+          <label for="ruleTitle">条件名称</label>
+          <input id="ruleTitle" placeholder="例如：价格回到关键位后出现确认 K 线">
+        </div>
+        <div class="field">
+          <label for="ruleDetail">说明</label>
+          <textarea id="ruleDetail" placeholder="写清楚你如何判断这个条件已经满足。"></textarea>
+        </div>
+        <div class="field">
+          <label for="ruleCategory">分类</label>
+          <select id="ruleCategory">
+            <option>市场环境</option>
+            <option>入场触发</option>
+            <option>风控</option>
+            <option>执行纪律</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>
+            <input id="ruleRequired" type="checkbox" style="width:auto; margin-right:7px" checked>
+            必须满足
+          </label>
+        </div>
+        <div class="row">
+          <button class="primary" id="saveRuleBtn">保存条件</button>
+          <button id="cancelRuleBtn">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "trade-discipline-board-v1";
+
+    const defaultRules = [
+      { id: makeId(), category: "市场环境", title: "高周期方向清晰", detail: "H1/H4 结构、均线或关键区间支持当前方向。", required: true },
+      { id: makeId(), category: "市场环境", title: "关键价位明确", detail: "入场区域来自前高前低、供需区、VWAP、趋势线或整数关口。", required: true },
+      { id: makeId(), category: "市场环境", title: "避开重大数据窗口", detail: "入场前后没有高影响新闻，或已经明确采用新闻交易方案。", required: true },
+      { id: makeId(), category: "入场触发", title: "出现确认信号", detail: "例如突破回测、假突破、吞没、针线、结构破位后回踩。", required: true },
+      { id: makeId(), category: "入场触发", title: "流动性位置合理", detail: "价格已经扫过止损池、亚洲高低点、前高前低或明显流动性区域。", required: false },
+      { id: makeId(), category: "入场触发", title: "入场位置不追价", detail: "距离止损合理，没有在单根大 K 线末端情绪化追单。", required: true },
+      { id: makeId(), category: "风控", title: "止损位置先于入场确定", detail: "止损放在结构失效点，而不是下单后临时找位置。", required: true },
+      { id: makeId(), category: "风控", title: "单笔风险符合上限", detail: "仓位按账户风险计算，亏损不超过你的单笔限制。", required: true },
+      { id: makeId(), category: "风控", title: "盈亏比值得交易", detail: "至少达到你的系统最低 R 值，目标位前方没有明显阻碍。", required: true },
+      { id: makeId(), category: "执行纪律", title: "没有复仇或急躁情绪", detail: "连续亏损、错过行情、盈利回吐后，不用这笔单修复情绪。", required: true },
+      { id: makeId(), category: "执行纪律", title: "写下无效条件", detail: "明确什么情况发生后必须取消订单或离场。", required: false }
+    ];
+
+    const state = loadState();
+    let activeDirection = "做多";
+    let editingRuleId = null;
+
+    const els = {
+      symbol: document.querySelector("#symbol"),
+      setupName: document.querySelector("#setupName"),
+      timeframe: document.querySelector("#timeframe"),
+      riskReward: document.querySelector("#riskReward"),
+      riskPercent: document.querySelector("#riskPercent"),
+      notes: document.querySelector("#notes"),
+      checklist: document.querySelector("#checklist"),
+      checkedCount: document.querySelector("#checkedCount"),
+      scoreText: document.querySelector("#scoreText"),
+      dial: document.querySelector("#dial"),
+      readinessText: document.querySelector("#readinessText"),
+      riskPill: document.querySelector("#riskPill"),
+      historyList: document.querySelector("#historyList"),
+      historyCount: document.querySelector("#historyCount"),
+      ruleCount: document.querySelector("#ruleCount"),
+      ruleModal: document.querySelector("#ruleModal"),
+      modalTitle: document.querySelector("#modalTitle"),
+      ruleTitle: document.querySelector("#ruleTitle"),
+      ruleDetail: document.querySelector("#ruleDetail"),
+      ruleCategory: document.querySelector("#ruleCategory"),
+      ruleRequired: document.querySelector("#ruleRequired"),
+      importFile: document.querySelector("#importFile")
+    };
+
+    function loadState() {
+      const fallback = { rules: defaultRules, records: [], current: { checks: {} } };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!saved || !Array.isArray(saved.rules)) return fallback;
+        return { ...fallback, ...saved, current: saved.current || { checks: {} } };
+      } catch {
+        return fallback;
+      }
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function renderChecklist() {
+      els.checklist.innerHTML = "";
+      const categories = ["市场环境", "入场触发", "风控", "执行纪律"];
+
+      categories.forEach(category => {
+        const rules = state.rules.filter(rule => rule.category === category);
+        if (!rules.length) return;
+
+        const title = document.createElement("div");
+        title.className = "group-title";
+        title.innerHTML = `<h2>${category}</h2><span class="pill">${rules.length}</span>`;
+        els.checklist.appendChild(title);
+
+        rules.forEach(rule => {
+          const item = document.createElement("label");
+          item.className = "check-item";
+          item.innerHTML = `
+            <input type="checkbox" data-rule-id="${rule.id}" ${state.current.checks[rule.id] ? "checked" : ""}>
+            <span class="check-text">
+              <strong>${escapeHtml(rule.title)} ${rule.required ? '<span class="pill warn">必须</span>' : ""}</strong>
+              <span>${escapeHtml(rule.detail || "")}</span>
+            </span>
+            <span class="mini-actions">
+              <button type="button" title="编辑条件" data-edit="${rule.id}">✎</button>
+              <button type="button" title="删除条件" data-delete="${rule.id}">×</button>
+            </span>
+          `;
+          els.checklist.appendChild(item);
+        });
+      });
+
+      if (!state.rules.length) {
+        els.checklist.innerHTML = '<div class="empty">还没有条件。先添加你的第一条交易系统规则。</div>';
+      }
+
+      updateScore();
+    }
+
+    function updateScore() {
+      const total = state.rules.length;
+      const checked = state.rules.filter(rule => state.current.checks[rule.id]).length;
+      const requiredMissed = state.rules.some(rule => rule.required && !state.current.checks[rule.id]);
+      const score = total ? Math.round((checked / total) * 100) : 0;
+
+      els.checkedCount.textContent = `${checked}/${total}`;
+      els.ruleCount.textContent = total;
+      els.scoreText.textContent = `${score}%`;
+      els.dial.style.setProperty("--score-angle", `${score * 3.6}deg`);
+
+      if (score >= 80 && !requiredMissed) {
+        els.readinessText.textContent = "入场条件达标";
+        els.riskPill.textContent = "可执行";
+        els.riskPill.className = "pill ok";
+      } else if (requiredMissed) {
+        els.readinessText.textContent = "还有必须条件未满足";
+        els.riskPill.textContent = "等待";
+        els.riskPill.className = "pill warn";
+      } else {
+        els.readinessText.textContent = "条件数量不足";
+        els.riskPill.textContent = "未达标";
+        els.riskPill.className = "pill warn";
+      }
+    }
+
+    function renderHistory() {
+      els.historyCount.textContent = state.records.length;
+      els.historyList.innerHTML = "";
+      document.querySelector("#clearHistoryBtn").disabled = !state.records.length;
+
+      if (!state.records.length) {
+        els.historyList.innerHTML = '<div class="empty">保存后的入场检查会出现在这里。</div>';
+        return;
+      }
+
+      state.records.slice(0, 30).forEach(record => {
+        const btn = document.createElement("button");
+        btn.className = "history-item";
+        btn.innerHTML = `
+          <span>
+            <strong>${escapeHtml(record.symbol)} · ${escapeHtml(record.direction)}</strong>
+            <small>${escapeHtml(record.setupName || "未命名形态")} · ${escapeHtml(record.createdAt)}</small>
+          </span>
+          <span class="pill ${record.score >= 80 && !record.requiredMissed ? "ok" : "warn"}">${record.score}%</span>
+        `;
+        btn.addEventListener("click", () => loadRecord(record.id));
+        els.historyList.appendChild(btn);
+      });
+    }
+
+    function collectCurrent() {
+      return {
+        checks: state.current.checks,
+        symbol: els.symbol.value,
+        direction: activeDirection,
+        setupName: els.setupName.value.trim(),
+        timeframe: els.timeframe.value,
+        riskReward: els.riskReward.value.trim(),
+        riskPercent: els.riskPercent.value.trim(),
+        notes: els.notes.value.trim()
+      };
+    }
+
+    function saveRecord() {
+      const current = collectCurrent();
+      const total = state.rules.length;
+      const checked = state.rules.filter(rule => current.checks[rule.id]).length;
+      const requiredMissed = state.rules.some(rule => rule.required && !current.checks[rule.id]);
+      const score = total ? Math.round((checked / total) * 100) : 0;
+
+      const record = {
+        id: makeId(),
+        ...current,
+        score,
+        checked,
+        total,
+        requiredMissed,
+        rulesSnapshot: state.rules,
+        createdAt: new Date().toLocaleString("zh-CN", { hour12: false })
+      };
+
+      state.records.unshift(record);
+      persist();
+      renderHistory();
+    }
+
+    function clearHistory() {
+      if (!state.records.length) return;
+      if (!confirm("确定清空所有历史记录吗？条件库和当前勾选不会被删除。")) return;
+      state.records = [];
+      persist();
+      renderHistory();
+    }
+
+    function loadRecord(id) {
+      const record = state.records.find(item => item.id === id);
+      if (!record) return;
+      els.symbol.value = record.symbol || els.symbol.value;
+      setDirection(record.direction || "做多");
+      els.setupName.value = record.setupName || "";
+      els.timeframe.value = record.timeframe || "M5";
+      els.riskReward.value = record.riskReward || "";
+      els.riskPercent.value = record.riskPercent || "";
+      els.notes.value = record.notes || "";
+      state.current.checks = { ...(record.checks || {}) };
+      persist();
+      renderChecklist();
+    }
+
+    function clearCurrent() {
+      state.current.checks = {};
+      persist();
+      renderChecklist();
+    }
+
+    function newPlan() {
+      clearCurrent();
+      els.setupName.value = "";
+      els.riskReward.value = "";
+      els.riskPercent.value = "";
+      els.notes.value = "";
+    }
+
+    function openRuleModal(ruleId = null) {
+      editingRuleId = ruleId;
+      const rule = state.rules.find(item => item.id === ruleId);
+      els.modalTitle.textContent = rule ? "编辑条件" : "添加条件";
+      els.ruleTitle.value = rule?.title || "";
+      els.ruleDetail.value = rule?.detail || "";
+      els.ruleCategory.value = rule?.category || "市场环境";
+      els.ruleRequired.checked = rule ? rule.required : true;
+      els.ruleModal.classList.remove("hidden");
+      els.ruleTitle.focus();
+    }
+
+    function closeRuleModal() {
+      els.ruleModal.classList.add("hidden");
+      editingRuleId = null;
+    }
+
+    function saveRule() {
+      const title = els.ruleTitle.value.trim();
+      if (!title) {
+        els.ruleTitle.focus();
+        return;
+      }
+
+      const payload = {
+        title,
+        detail: els.ruleDetail.value.trim(),
+        category: els.ruleCategory.value,
+        required: els.ruleRequired.checked
+      };
+
+      if (editingRuleId) {
+        const index = state.rules.findIndex(rule => rule.id === editingRuleId);
+        if (index >= 0) state.rules[index] = { ...state.rules[index], ...payload };
+      } else {
+        state.rules.push({ id: makeId(), ...payload });
+      }
+
+      persist();
+      closeRuleModal();
+      renderChecklist();
+    }
+
+    function deleteRule(id) {
+      state.rules = state.rules.filter(rule => rule.id !== id);
+      delete state.current.checks[id];
+      persist();
+      renderChecklist();
+    }
+
+    function resetRules() {
+      if (!confirm("恢复默认条件会替换当前条件库，但不会删除历史记录。继续吗？")) return;
+      state.rules = defaultRules.map(rule => ({ ...rule, id: makeId() }));
+      state.current.checks = {};
+      persist();
+      renderChecklist();
+    }
+
+    function setDirection(value) {
+      activeDirection = value;
+      document.querySelectorAll("#directionGroup button").forEach(button => {
+        button.classList.toggle("active", button.dataset.value === value);
+      });
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `trade-discipline-board-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!Array.isArray(data.rules) || !Array.isArray(data.records)) throw new Error("bad data");
+          state.rules = data.rules;
+          state.records = data.records;
+          state.current = data.current || { checks: {} };
+          persist();
+          renderChecklist();
+          renderHistory();
+        } catch {
+          alert("导入失败：文件格式不正确。");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function makeId() {
+      if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+      return `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    document.querySelector("#directionGroup").addEventListener("click", event => {
+      const button = event.target.closest("button[data-value]");
+      if (!button) return;
+      setDirection(button.dataset.value);
+    });
+
+    els.checklist.addEventListener("change", event => {
+      const checkbox = event.target.closest("input[type='checkbox'][data-rule-id]");
+      if (!checkbox) return;
+      state.current.checks[checkbox.dataset.ruleId] = checkbox.checked;
+      persist();
+      updateScore();
+    });
+
+    els.checklist.addEventListener("click", event => {
+      const edit = event.target.closest("[data-edit]");
+      const del = event.target.closest("[data-delete]");
+      if (edit) {
+        event.preventDefault();
+        openRuleModal(edit.dataset.edit);
+      }
+      if (del) {
+        event.preventDefault();
+        deleteRule(del.dataset.delete);
+      }
+    });
+
+    document.querySelector("#saveRecordBtn").addEventListener("click", saveRecord);
+    document.querySelector("#clearChecksBtn").addEventListener("click", clearCurrent);
+    document.querySelector("#newPlanBtn").addEventListener("click", newPlan);
+    document.querySelector("#clearHistoryBtn").addEventListener("click", clearHistory);
+    document.querySelector("#addRuleBtn").addEventListener("click", () => openRuleModal());
+    document.querySelector("#resetRulesBtn").addEventListener("click", resetRules);
+    document.querySelector("#saveRuleBtn").addEventListener("click", saveRule);
+    document.querySelector("#cancelRuleBtn").addEventListener("click", closeRuleModal);
+    document.querySelector("#exportBtn").addEventListener("click", exportData);
+    document.querySelector("#importBtn").addEventListener("click", () => els.importFile.click());
+    els.importFile.addEventListener("change", event => {
+      const [file] = event.target.files;
+      if (file) importData(file);
+      event.target.value = "";
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeRuleModal();
+    });
+
+    ["symbol", "setupName", "timeframe", "riskReward", "riskPercent", "notes"].forEach(id => {
+      document.querySelector(`#${id}`).addEventListener("input", () => {
+        state.current = { ...state.current, ...collectCurrent() };
+        persist();
+      });
+    });
+
+    renderChecklist();
+    renderHistory();
+  </script>
+</body>
+</html>
